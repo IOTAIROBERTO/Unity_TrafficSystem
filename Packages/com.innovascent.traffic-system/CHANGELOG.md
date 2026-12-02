@@ -1,5 +1,40 @@
 # Changelog
 
+## [1.8.0]
+
+### Added — an area that stops turns without trimming the lanes
+- `TrafficExclusionZone.soloBloqueaGiros` keeps the lanes running through the area untouched and
+  only refuses turns built across it. `TrafficExclusionZone.BlocksTurns` reports it; `IsExcluded`
+  still answers for full zones only, so existing scenes behave as before. The gizmo turns amber.
+- It exists because of a corner in the Cruces warehouse where two lanes legitimately run past each
+  other 8° apart, so no angle threshold could filter the connector out, while a normal zone would
+  have cut both lanes in half.
+
+### Added — stop points start spread over the cycle
+- `TrafficLightController.desfaseInicial` advances a light's cycle at startup, and
+  `empezarEnVerde` picks the phase it opens in.
+- Without it every stop on a site changes on the same frame: 28 stop points in Cruces all went red
+  together, so the whole plant halted and then released together. That read as vehicles being
+  stuck. `TrafficLaneDesigner.AddStopPoint` now derives the offset from the stop's own position,
+  so adding one later does not re-shuffle the stops already placed.
+
+### Fixed — an offset longer than the opening phase put every light in the same state
+- Feeding the offset straight to the timer only works while it is shorter than the phase the light
+  starts in; anything larger ends that phase on frame one, which put all 28 lights on green at
+  once. `TrafficLightController.FaseEnElCiclo` now resolves an offset into the phase it actually
+  lands in.
+
+### Fixed — a light with no waypoint threw on startup and aborted the intersection
+- `waypointControlado?.name` is not a null check for a Unity object: an unassigned inspector field
+  is a live C# object that only Unity's `==` overload reports as null, so the null-conditional
+  passed and reading `.name` threw `UnassignedReferenceException`. That aborted
+  `FourWayIntersectionController.Start`, leaving the rest of the lights uncontrolled — the
+  reported crash. Lights with no waypoint are now logged and skipped.
+
+### Changed
+- Self-test grew to 33 assertions, covering the stop-point spread, the phase an offset lands in,
+  and both halves of the turn-only area.
+
 ## [1.7.1]
 
 ### Fixed — removing one half of a split lane destroyed the other
